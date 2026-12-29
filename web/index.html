@@ -1,0 +1,1445 @@
+<!doctype html>
+<html lang="hr">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Registar predizbornih obećanja</title>
+    <meta
+      name="claude:search"
+      content="Platforma za praćenje izvršavanja predizbornih obećanja na blockchainu. Prikazuje tko je i kada dao obećanje te njegov status: u toku, ispunjeno ili neispunjeno. Status mijenjaju tri nezavisna nadzorna tijela - mediji, udruge i fakulteti - većinom dva od tri glasa. Izgled je javni upisnik: tipografija službenog glasnika, redci s hairline linijama, pečat statusa i traka roka."
+    />
+    <meta name="color-scheme" content="light dark" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&family=Instrument+Serif:ital@0;1&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      /* ---------- tokeni ---------- */
+      :root {
+        --paper: #f2f0e9;
+        --surface: #fbfaf5;
+        --surface-sunken: #eceae1;
+        --ink: #17150f;
+        --ink-soft: #46412f;
+        --muted: #6f695b;
+        --rule: #d7d1c2;
+        --rule-strong: #b3ab98;
+        --accent: #1d4a6b;
+
+        --progress: #8a6410;
+        --ok: #2c6740;
+        --bad: #8c2a28;
+
+        --serif: "Instrument Serif", "Iowan Old Style", Georgia, "Times New Roman", serif;
+        --sans: "IBM Plex Sans", ui-sans-serif, system-ui, "Segoe UI", sans-serif;
+        --mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+
+        --gutter: clamp(16px, 4vw, 40px);
+      }
+
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --paper: #121110;
+          --surface: #1a1917;
+          --surface-sunken: #0d0c0b;
+          --ink: #ece7db;
+          --ink-soft: #c9c3b4;
+          --muted: #8d867a;
+          --rule: #2f2c27;
+          --rule-strong: #4a453c;
+          --accent: #7fb2d6;
+
+          --progress: #c69a3a;
+          --ok: #6aa87c;
+          --bad: #d07a73;
+        }
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        *,
+        *::before,
+        *::after {
+          animation: none !important;
+          transition: none !important;
+        }
+      }
+
+      /* ---------- osnova ---------- */
+      * {
+        box-sizing: border-box;
+      }
+
+      html {
+        -webkit-text-size-adjust: 100%;
+      }
+
+      body {
+        margin: 0;
+        background: var(--paper);
+        color: var(--ink);
+        font: 400 15px/1.6 var(--sans);
+        font-variant-numeric: tabular-nums;
+        -webkit-font-smoothing: antialiased;
+      }
+
+      .wrap {
+        max-width: 1120px;
+        margin: 0 auto;
+        padding: 0 var(--gutter);
+      }
+
+      a {
+        color: inherit;
+        text-decoration-color: var(--rule-strong);
+        text-underline-offset: 3px;
+      }
+
+      a:hover {
+        text-decoration-color: currentColor;
+      }
+
+      :focus-visible {
+        outline: 2px solid var(--accent);
+        outline-offset: 2px;
+      }
+
+      .mono {
+        font-family: var(--mono);
+        font-size: 0.82em;
+        letter-spacing: -0.01em;
+      }
+
+      .label {
+        font-size: 10.5px;
+        font-weight: 600;
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        color: var(--muted);
+      }
+
+      /* ---------- zaglavlje ---------- */
+      .masthead {
+        border-top: 4px solid var(--ink);
+        background: var(--surface);
+        border-bottom: 1px solid var(--rule);
+      }
+
+      .masthead::before {
+        content: "";
+        display: block;
+        height: 1px;
+        background: var(--ink);
+        margin-top: 3px;
+      }
+
+      .masthead-inner {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 18px;
+        align-items: flex-end;
+        justify-content: space-between;
+        padding: 26px 0 20px;
+      }
+
+      h1 {
+        margin: 0;
+        font: 400 clamp(30px, 4.4vw, 46px)/1.02 var(--serif);
+        letter-spacing: -0.015em;
+      }
+
+      .standfirst {
+        margin: 8px 0 0;
+        max-width: 54ch;
+        color: var(--ink-soft);
+        font-size: 14px;
+      }
+
+      .standfirst em {
+        font-family: var(--serif);
+        font-style: italic;
+        font-size: 1.12em;
+      }
+
+      .identity {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        padding-bottom: 4px;
+      }
+
+      #whoami {
+        font-size: 12px;
+        color: var(--muted);
+        max-width: 24ch;
+        text-align: right;
+        line-height: 1.35;
+      }
+
+      /* ---------- kontrole ---------- */
+      button,
+      select,
+      input,
+      textarea {
+        font: inherit;
+        color: inherit;
+      }
+
+      .btn {
+        cursor: pointer;
+        border: 1px solid var(--rule-strong);
+        background: var(--surface);
+        border-radius: 2px;
+        padding: 7px 14px;
+        font-size: 13px;
+        font-weight: 500;
+        transition: background 0.15s, border-color 0.15s, color 0.15s;
+      }
+
+      .btn:hover:not(:disabled) {
+        border-color: var(--ink);
+      }
+
+      .btn:disabled {
+        opacity: 0.45;
+        cursor: not-allowed;
+      }
+
+      .btn-solid {
+        background: var(--ink);
+        border-color: var(--ink);
+        color: var(--paper);
+      }
+
+      .btn-solid:hover:not(:disabled) {
+        background: var(--ink-soft);
+        border-color: var(--ink-soft);
+      }
+
+      .btn-ok:hover:not(:disabled) {
+        border-color: var(--ok);
+        color: var(--ok);
+      }
+
+      .btn-bad:hover:not(:disabled) {
+        border-color: var(--bad);
+        color: var(--bad);
+      }
+
+      select.btn {
+        padding-right: 8px;
+      }
+
+      /* ---------- brojke ---------- */
+      .figures {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        border-bottom: 1px solid var(--rule);
+      }
+
+      .figure {
+        padding: 20px 0 18px;
+        border-left: 1px solid var(--rule);
+        padding-left: 18px;
+        position: relative;
+      }
+
+      .figure:first-child {
+        border-left: 0;
+        padding-left: 0;
+      }
+
+      .figure b {
+        display: block;
+        font: 400 clamp(26px, 3.6vw, 40px)/1 var(--serif);
+        letter-spacing: -0.02em;
+      }
+
+      .figure .label {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        margin-top: 6px;
+      }
+
+      .dot {
+        width: 7px;
+        height: 7px;
+        flex: none;
+        border: 1px solid currentColor;
+      }
+
+      .figure[data-state="0"] .label {
+        color: var(--progress);
+      }
+      .figure[data-state="1"] .label {
+        color: var(--ok);
+      }
+      .figure[data-state="2"] .label {
+        color: var(--bad);
+      }
+
+      .figure[data-state="1"] .dot,
+      .figure[data-state="2"] .dot {
+        background: currentColor;
+      }
+
+      @media (max-width: 680px) {
+        .figures {
+          grid-template-columns: repeat(2, 1fr);
+        }
+        .figure:nth-child(3) {
+          border-left: 0;
+          padding-left: 0;
+        }
+        .figure:nth-child(n + 3) {
+          border-top: 1px solid var(--rule);
+        }
+      }
+
+      /* ---------- alatna traka ---------- */
+      .controls {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 14px 22px;
+        align-items: center;
+        padding: 18px 0 14px;
+        border-bottom: 1px solid var(--rule);
+      }
+
+      .search {
+        flex: 1 1 220px;
+        display: flex;
+        align-items: baseline;
+        gap: 8px;
+        border-bottom: 1px solid var(--rule-strong);
+        padding-bottom: 4px;
+      }
+
+      .search input {
+        flex: 1;
+        border: 0;
+        background: none;
+        padding: 2px 0;
+        font-size: 14px;
+      }
+
+      .search input:focus {
+        outline: none;
+      }
+
+      .search:focus-within {
+        border-bottom-color: var(--ink);
+      }
+
+      .filters {
+        display: flex;
+        gap: 20px;
+      }
+
+      .filters button {
+        cursor: pointer;
+        background: none;
+        border: 0;
+        border-bottom: 2px solid transparent;
+        padding: 4px 0;
+        font-size: 13px;
+        color: var(--muted);
+      }
+
+      .filters button[aria-pressed="true"] {
+        color: var(--ink);
+        border-bottom-color: var(--ink);
+        font-weight: 600;
+      }
+
+      .filters button:hover {
+        color: var(--ink);
+      }
+
+      /* ---------- popis ---------- */
+      .records {
+        list-style: none;
+        margin: 0;
+        padding: 0;
+      }
+
+      .record {
+        display: grid;
+        grid-template-columns: 84px minmax(0, 1fr) 210px;
+        gap: 0 24px;
+        padding: 26px 0 24px;
+        border-bottom: 1px solid var(--rule);
+        position: relative;
+      }
+
+      .record::before {
+        content: "";
+        position: absolute;
+        left: calc(var(--gutter) * -1);
+        top: 0;
+        bottom: -1px;
+        width: 3px;
+        background: transparent;
+        transition: background 0.15s;
+      }
+
+      .record:hover::before {
+        background: var(--rule-strong);
+      }
+
+      .record[data-status="1"]:hover::before {
+        background: var(--ok);
+      }
+      .record[data-status="2"]:hover::before {
+        background: var(--bad);
+      }
+      .record[data-status="0"]:hover::before {
+        background: var(--progress);
+      }
+
+      .record-index {
+        font-family: var(--mono);
+        font-size: 11.5px;
+        color: var(--muted);
+        line-height: 1.7;
+        padding-top: 5px;
+      }
+
+      .record-index b {
+        display: block;
+        color: var(--ink);
+        font-weight: 500;
+        font-size: 13px;
+      }
+
+      .record h2 {
+        margin: 0;
+        font: 400 clamp(20px, 2.3vw, 25px)/1.22 var(--serif);
+        letter-spacing: -0.01em;
+      }
+
+      .attribution {
+        margin: 7px 0 0;
+        font-size: 13px;
+        color: var(--muted);
+      }
+
+      .attribution b {
+        color: var(--ink);
+        font-weight: 600;
+      }
+
+      .description {
+        margin: 12px 0 0;
+        max-width: 62ch;
+        color: var(--ink-soft);
+      }
+
+      .source {
+        display: inline-block;
+        margin-top: 10px;
+        font-size: 12px;
+        color: var(--muted);
+      }
+
+      /* traka roka */
+      .term {
+        margin-top: 18px;
+        max-width: 420px;
+      }
+
+      .term-head {
+        display: flex;
+        justify-content: space-between;
+        gap: 12px;
+        font-size: 11px;
+        color: var(--muted);
+        font-family: var(--mono);
+        margin-bottom: 5px;
+      }
+
+      .track {
+        height: 5px;
+        background: var(--surface-sunken);
+        border: 1px solid var(--rule);
+        position: relative;
+        overflow: hidden;
+      }
+
+      .track .fill {
+        position: absolute;
+        inset: 0 auto 0 0;
+        background: var(--rule-strong);
+      }
+
+      .record[data-status="0"] .track .fill {
+        background: var(--progress);
+      }
+
+      .record .track[data-overdue="true"] .fill {
+        background: repeating-linear-gradient(
+          -45deg,
+          var(--bad),
+          var(--bad) 3px,
+          transparent 3px,
+          transparent 6px
+        );
+        border-right: 1px solid var(--bad);
+      }
+
+      .term-note {
+        margin-top: 5px;
+        font-size: 11.5px;
+        color: var(--muted);
+      }
+
+      .term-note.overdue {
+        color: var(--bad);
+        font-weight: 500;
+      }
+
+      /* desni stupac */
+      .record-side {
+        display: flex;
+        flex-direction: column;
+        align-items: flex-end;
+        gap: 14px;
+      }
+
+      .stamp {
+        font-size: 10.5px;
+        font-weight: 600;
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+        padding: 7px 11px;
+        border: 1.5px solid currentColor;
+        border-radius: 2px;
+        box-shadow: inset 0 0 0 1px var(--surface), 0 0 0 1px currentColor;
+        transform: rotate(-2.5deg);
+        white-space: nowrap;
+      }
+
+      .record[data-status="0"] .stamp {
+        color: var(--progress);
+        border-style: dashed;
+        box-shadow: none;
+        transform: none;
+        font-weight: 500;
+      }
+
+      .record[data-status="1"] .stamp {
+        color: var(--ok);
+      }
+
+      .record[data-status="2"] .stamp {
+        color: var(--bad);
+      }
+
+      .tally {
+        display: flex;
+        gap: 3px;
+      }
+
+      .cell {
+        width: 62px;
+        padding: 7px 0 6px;
+        text-align: center;
+        border: 1px solid var(--rule);
+        background: var(--surface);
+      }
+
+      .cell .seat {
+        display: block;
+        font-size: 8.5px;
+        letter-spacing: 0.04em;
+        text-transform: uppercase;
+        color: var(--muted);
+      }
+
+      .cell .mark {
+        display: block;
+        margin-top: 4px;
+        font-size: 15px;
+        line-height: 1;
+        font-weight: 600;
+      }
+
+      .cell[data-vote="0"] {
+        background-image: repeating-linear-gradient(
+          45deg,
+          transparent,
+          transparent 4px,
+          var(--rule) 4px,
+          var(--rule) 5px
+        );
+      }
+
+      .cell[data-vote="0"] .mark {
+        color: var(--muted);
+        font-weight: 400;
+      }
+
+      .cell[data-vote="1"] {
+        border-color: var(--ok);
+        color: var(--ok);
+      }
+
+      .cell[data-vote="2"] {
+        border-color: var(--bad);
+        color: var(--bad);
+      }
+
+      .row-actions {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: flex-end;
+        gap: 6px;
+      }
+
+      @media (max-width: 860px) {
+        .record {
+          grid-template-columns: 64px minmax(0, 1fr);
+        }
+        .record-side {
+          grid-column: 2;
+          align-items: flex-start;
+          margin-top: 16px;
+        }
+        .row-actions {
+          justify-content: flex-start;
+        }
+      }
+
+      /* ---------- obavijesti i ploče ---------- */
+      .panel {
+        background: var(--surface);
+        border: 1px solid var(--rule);
+        border-left: 3px solid var(--rule-strong);
+        padding: 18px 20px;
+        margin: 22px 0;
+      }
+
+      .panel h2 {
+        margin: 0 0 12px;
+        font: 400 20px/1.2 var(--serif);
+      }
+
+      .panel p {
+        margin: 0 0 14px;
+        color: var(--ink-soft);
+        max-width: 62ch;
+        font-size: 14px;
+      }
+
+      .field {
+        margin-bottom: 12px;
+      }
+
+      .field > .label {
+        display: block;
+        margin-bottom: 5px;
+      }
+
+      .field input,
+      .field textarea {
+        width: 100%;
+        background: var(--paper);
+        border: 1px solid var(--rule-strong);
+        border-radius: 2px;
+        padding: 8px 10px;
+        font-size: 14px;
+      }
+
+      .field input:focus,
+      .field textarea:focus {
+        outline: none;
+        border-color: var(--ink);
+      }
+
+      .pair {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 14px;
+      }
+
+      .empty {
+        padding: 48px 0 56px;
+        text-align: center;
+        color: var(--muted);
+      }
+
+      .empty p {
+        margin: 0 auto;
+        max-width: 50ch;
+      }
+
+      .empty .rule {
+        width: 40px;
+        height: 1px;
+        background: var(--rule-strong);
+        margin: 0 auto 18px;
+      }
+
+      /* ---------- dijalog ---------- */
+      dialog {
+        border: 1px solid var(--rule-strong);
+        border-top: 4px solid var(--ink);
+        border-radius: 2px;
+        padding: 0;
+        width: min(580px, calc(100vw - 28px));
+        background: var(--surface);
+        color: var(--ink);
+      }
+
+      dialog::backdrop {
+        background: rgb(20 18 14 / 0.42);
+      }
+
+      .dialog-body {
+        padding: 22px 24px 4px;
+      }
+
+      .dialog-body h2 {
+        margin: 0 0 4px;
+        font: 400 26px/1.15 var(--serif);
+      }
+
+      .dialog-body > p.label {
+        margin: 0 0 18px;
+      }
+
+      .dialog-foot {
+        display: flex;
+        justify-content: flex-end;
+        gap: 8px;
+        padding: 16px 24px;
+        border-top: 1px solid var(--rule);
+      }
+
+      /* ---------- podnožje i poruka ---------- */
+      footer {
+        border-top: 1px solid var(--rule);
+        margin-top: 40px;
+        padding: 20px 0 48px;
+        color: var(--muted);
+        font-size: 12px;
+        display: flex;
+        flex-wrap: wrap;
+        gap: 10px 24px;
+        justify-content: space-between;
+      }
+
+      #toast {
+        position: fixed;
+        left: 50%;
+        bottom: 26px;
+        transform: translateX(-50%);
+        background: var(--ink);
+        color: var(--paper);
+        padding: 11px 18px;
+        border-radius: 2px;
+        font-size: 13.5px;
+        max-width: calc(100vw - 32px);
+        display: none;
+        box-shadow: 0 8px 24px rgb(0 0 0 / 0.18);
+        z-index: 10;
+      }
+
+      @media print {
+        .controls,
+        .identity,
+        .row-actions,
+        #setup,
+        #toast,
+        footer {
+          display: none !important;
+        }
+        body {
+          background: #fff;
+        }
+        .record {
+          break-inside: avoid;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <header class="masthead">
+      <div class="wrap masthead-inner">
+        <div>
+          <h1>Registar predizbornih obećanja</h1>
+          <p class="standfirst">
+            Javni upisnik u lancu blokova. O ispunjenju odlučuju tri nezavisna nadzorna tijela —
+            mediji, udruge i fakulteti — <em>većinom dva od tri glasa</em>.
+          </p>
+        </div>
+        <div class="identity">
+          <span id="whoami"></span>
+          <select id="demo-role" class="btn" style="display: none">
+            <option value="0">Pogled: javnost</option>
+            <option value="1">Pogled: mediji</option>
+            <option value="2">Pogled: udruge</option>
+            <option value="3">Pogled: fakulteti</option>
+          </select>
+          <button id="connect" class="btn btn-solid">Spoji novčanik</button>
+        </div>
+      </div>
+    </header>
+
+    <section class="wrap figures">
+      <div class="figure"><b id="n-total">—</b><span class="label">Upisano</span></div>
+      <div class="figure" data-state="0">
+        <b id="n-progress">—</b><span class="label"><i class="dot"></i>U toku</span>
+      </div>
+      <div class="figure" data-state="1">
+        <b id="n-ok">—</b><span class="label"><i class="dot"></i>Ispunjeno</span>
+      </div>
+      <div class="figure" data-state="2">
+        <b id="n-bad">—</b><span class="label"><i class="dot"></i>Neispunjeno</span>
+      </div>
+    </section>
+
+    <main class="wrap">
+      <div id="setup" class="panel" style="display: none">
+        <h2>Veza s lancem</h2>
+        <p>
+          Upiši adresu ugovora i adresu čvora. Za lokalni razvoj to je
+          <span class="mono">http://127.0.0.1:8545</span>. Postavke se pamte u ovom pregledniku.
+        </p>
+        <div class="pair">
+          <div class="field">
+            <span class="label">Adresa ugovora</span>
+            <input id="addr" type="text" class="mono" placeholder="0x…" spellcheck="false" />
+          </div>
+          <div class="field">
+            <span class="label">Adresa čvora (RPC)</span>
+            <input id="rpc" type="text" class="mono" placeholder="http://127.0.0.1:8545" spellcheck="false" />
+          </div>
+        </div>
+        <button id="save-setup" class="btn">Učitaj registar</button>
+      </div>
+
+      <div class="controls">
+        <label class="search">
+          <span class="label">Traži</span>
+          <input id="q" type="text" placeholder="obećanje, stranka ili osoba" />
+        </label>
+        <nav class="filters">
+          <button data-filter="all" aria-pressed="true">Sve</button>
+          <button data-filter="0" aria-pressed="false">U toku</button>
+          <button data-filter="1" aria-pressed="false">Ispunjeno</button>
+          <button data-filter="2" aria-pressed="false">Neispunjeno</button>
+        </nav>
+        <button id="reload" class="btn">Osvježi</button>
+        <button id="new" class="btn btn-solid" style="display: none">Upiši obećanje</button>
+      </div>
+
+      <ol id="list" class="records"></ol>
+    </main>
+
+    <footer class="wrap">
+      <span>Status se mijenja isključivo glasovanjem nadzornih tijela, zapisanim u lancu.</span>
+      <span id="chain-note" class="mono"></span>
+    </footer>
+
+    <dialog id="dlg">
+      <form method="dialog" id="form">
+        <div class="dialog-body">
+          <h2>Upis obećanja</h2>
+          <p class="label">Tekst se poslije ne može mijenjati</p>
+          <div class="field">
+            <span class="label">Tko je dao obećanje</span>
+            <input id="f-promisor" type="text" required placeholder="stranka ili osoba" />
+          </div>
+          <div class="field">
+            <span class="label">Obećanje</span>
+            <input id="f-title" type="text" required />
+          </div>
+          <div class="field">
+            <span class="label">Što se smatra ispunjenjem</span>
+            <textarea id="f-desc" rows="3"></textarea>
+          </div>
+          <div class="pair">
+            <div class="field">
+              <span class="label">Datum obećanja</span>
+              <input id="f-date" type="date" required />
+            </div>
+            <div class="field">
+              <span class="label">Rok ispunjenja</span>
+              <input id="f-deadline" type="date" />
+            </div>
+          </div>
+          <div class="field">
+            <span class="label">Izvor</span>
+            <input id="f-source" type="text" placeholder="https://… ili ipfs://…" />
+          </div>
+        </div>
+        <div class="dialog-foot">
+          <button value="cancel" class="btn">Odustani</button>
+          <button id="f-submit" value="ok" class="btn btn-solid">Upiši u registar</button>
+        </div>
+      </form>
+    </dialog>
+
+    <div id="toast"></div>
+
+    <script src="https://cdn.jsdelivr.net/npm/ethers@6.13.4/dist/ethers.umd.min.js"></script>
+    <script>
+      const ABI = [
+        "function admin() view returns (address)",
+        "function monitors() view returns (address[3])",
+        "function roleOf(address) view returns (uint8)",
+        "function totalPromises() view returns (uint256)",
+        "function getPromises(uint256 offset, uint256 limit) view returns (tuple(uint64 promisedAt, uint64 deadline, uint64 recordedAt, address recordedBy, uint8 status, uint32 currentRound, string promisor, string title, string description, string sourceURI, bytes32 contentHash)[])",
+        "function getCurrentRound(uint256 promiseId) view returns (uint32, tuple(uint64 openedAt, uint64 closesAt, address openedBy, bool decided, bool closed, uint8 outcome, uint8 votesFulfilled, uint8 votesUnfulfilled))",
+        "function ballotsOfRound(uint256 promiseId, uint32 roundNumber) view returns (uint8[3])",
+        "function recordPromise(tuple(string promisor, string title, string description, string sourceURI, bytes32 contentHash, uint64 promisedAt, uint64 deadline) input) returns (uint256)",
+        "function castVote(uint256 promiseId, uint8 ballot)",
+        "function openVotingRound(uint256 promiseId, uint64 closesAt)",
+      ];
+
+      // Demo način: prikaz bez lanca i novčanika, s izmišljenim podacima.
+      // scripts/build-demo.js ovu liniju zamjenjuje s `const DEMO = true;`
+      const DEMO = new URLSearchParams(location.search).has("demo");
+
+      const STATUS = ["u toku", "ispunjeno", "neispunjeno"];
+      const SEATS = ["Mediji", "Udruge", "Fakulteti"];
+      const BALLOT = ["nije glasovalo", "ispunjeno", "neispunjeno"];
+      const MARK = ["·", "✓", "✕"];
+
+      const state = {
+        address: localStorage.getItem("registry.address") || "",
+        rpc: localStorage.getItem("registry.rpc") || "",
+        account: null,
+        role: 0,
+        isAdmin: false,
+        promises: [],
+        filter: "all",
+        query: "",
+      };
+
+      const $ = (id) => document.getElementById(id);
+
+      function toast(message, ms = 3800) {
+        const el = $("toast");
+        el.textContent = message;
+        el.style.display = "block";
+        clearTimeout(toast._t);
+        toast._t = setTimeout(() => (el.style.display = "none"), ms);
+      }
+
+      const DAY = 86400;
+      const nowSec = () => Math.floor(Date.now() / 1000);
+
+      const longDate = (seconds) =>
+        new Date(Number(seconds) * 1000).toLocaleDateString("hr-HR", {
+          day: "numeric",
+          month: "long",
+          year: "numeric",
+        });
+
+      const shortDate = (seconds) =>
+        Number(seconds) === 0 ? "—" : new Date(Number(seconds) * 1000).toLocaleDateString("hr-HR");
+
+      const short = (addr) => `${addr.slice(0, 6)}…${addr.slice(-4)}`;
+
+      const escape = (s) =>
+        String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+
+      const days = (seconds) => Math.max(1, Math.round(Math.abs(seconds) / DAY));
+
+      // ----- demo sloj -------------------------------------------------
+      const DEMO_PROMISES = [
+        {
+          id: 0,
+          promisor: "Stranka A — Ivan Ivić",
+          title: "200 stanova javnog najma",
+          description: "Izgraditi i useliti najmanje 200 stanova javnog najma do kraja mandata.",
+          sourceURI: "https://primjer.hr/program-2024.pdf",
+          promisedAt: nowSec() - 400 * DAY,
+          deadline: nowSec() + 200 * DAY,
+          recordedAt: nowSec() - 390 * DAY,
+          recordedBy: "0x70997970C51812dc3A010C7d01b50e0d17dc79C8",
+          status: 1,
+          roundNumber: 1,
+          round: { closed: true, decided: true },
+          ballots: [1, 1, 0],
+        },
+        {
+          id: 1,
+          promisor: "Stranka B — Marija Marić",
+          title: "Ukidanje 30 parafiskalnih nameta za obrtnike",
+          description: "Ukinuti najmanje 30 parafiskalnih nameta za obrtnike u prvoj godini mandata.",
+          sourceURI: "https://primjer.hr/sucelje-debata",
+          promisedAt: nowSec() - 380 * DAY,
+          deadline: nowSec() - 15 * DAY,
+          recordedAt: nowSec() - 375 * DAY,
+          recordedBy: "0x3C44CdDdB6a900fa2b585dd299e03d12FA4293BC",
+          status: 2,
+          roundNumber: 1,
+          round: { closed: true, decided: true },
+          ballots: [2, 0, 2],
+        },
+        {
+          id: 2,
+          promisor: "Stranka A — Ivan Ivić",
+          title: "Početak radova na zaobilaznici",
+          description: "Ishoditi građevinsku dozvolu i započeti radove na zaobilaznici.",
+          sourceURI: "https://primjer.hr/konferencija-za-medije",
+          promisedAt: nowSec() - 200 * DAY,
+          deadline: nowSec() + 160 * DAY,
+          recordedAt: nowSec() - 190 * DAY,
+          recordedBy: "0x70997970C51812dc3A010C7d01b50e0d17dc79C8",
+          status: 0,
+          roundNumber: 1,
+          round: { closed: false, decided: false },
+          ballots: [1, 0, 0],
+        },
+        {
+          id: 3,
+          promisor: "Nezavisna lista C",
+          title: "Proračun po stavkama, strojno čitljiv",
+          description: "Objaviti sve stavke gradskog proračuna u otvorenom, strojno čitljivom obliku.",
+          sourceURI: "https://primjer.hr/lista-c-program",
+          promisedAt: nowSec() - 120 * DAY,
+          deadline: nowSec() - 5 * DAY,
+          recordedAt: nowSec() - 110 * DAY,
+          recordedBy: "0x90F79bf6EB2c4f870365E785982E1f101E93b906",
+          status: 0,
+          roundNumber: 1,
+          round: { closed: false, decided: false },
+          ballots: [0, 0, 0],
+        },
+      ];
+
+      function demoStart() {
+        state.promises = JSON.parse(JSON.stringify(DEMO_PROMISES));
+        $("connect").style.display = "none";
+        $("setup").style.display = "none";
+        $("chain-note").textContent = "demo prikaz — bez lanca";
+        const picker = $("demo-role");
+        picker.style.display = "";
+        picker.addEventListener("change", () => {
+          state.role = Number(picker.value);
+          $("whoami").textContent = state.role ? `nadzorno tijelo: ${SEATS[state.role - 1].toLowerCase()}` : "";
+          $("new").style.display = state.role > 0 ? "" : "none";
+          render();
+        });
+        toast("Demo prikaz s izmišljenim podacima — glasovi se ne upisuju u lanac.", 6000);
+        render();
+      }
+
+      function demoVote(id, ballot) {
+        const p = state.promises.find((item) => item.id === id);
+        p.ballots[state.role - 1] = ballot;
+        const same = p.ballots.filter((b) => b === ballot).length;
+        if (same >= 2) {
+          p.status = ballot === 1 ? 1 : 2;
+          p.round = { closed: true, decided: true };
+          toast(`Dva od tri tijela — status je sada: ${STATUS[p.status]}.`);
+        } else {
+          toast("Glas zabilježen. Potrebna su dva glasa za promjenu statusa.");
+        }
+        render();
+      }
+
+      // ----- lanac -----------------------------------------------------
+      async function readContract() {
+        if (!state.address) return null;
+        let provider;
+        if (window.ethereum && state.account) {
+          provider = new ethers.BrowserProvider(window.ethereum);
+        } else if (state.rpc) {
+          provider = new ethers.JsonRpcProvider(state.rpc);
+        } else if (window.ethereum) {
+          provider = new ethers.BrowserProvider(window.ethereum);
+        } else {
+          return null;
+        }
+        return new ethers.Contract(state.address, ABI, provider);
+      }
+
+      async function writeContract() {
+        const provider = new ethers.BrowserProvider(window.ethereum);
+        const signer = await provider.getSigner();
+        return new ethers.Contract(state.address, ABI, signer);
+      }
+
+      async function bootstrap() {
+        if (DEMO) return demoStart();
+
+        // Adresa i RPC iz deployment.json ako je stranica posluzena preko HTTP-a.
+        try {
+          const res = await fetch("deployment.json", { cache: "no-store" });
+          if (res.ok) {
+            const dep = await res.json();
+            if (dep.address && !state.address) state.address = dep.address;
+            if (dep.rpc && !state.rpc) state.rpc = dep.rpc;
+          }
+        } catch {
+          /* datoteka nije dostupna - adresa se unosi rucno */
+        }
+
+        $("addr").value = state.address;
+        $("rpc").value = state.rpc;
+
+        // Bez novcanika se cita preko RPC-a; ako nema ni jednog, otvori postavke.
+        const hasProvider = Boolean(window.ethereum) || Boolean(state.rpc);
+        if (!state.address || !hasProvider) $("setup").style.display = "";
+
+        if (window.ethereum) {
+          const accounts = await window.ethereum.request({ method: "eth_accounts" });
+          if (accounts.length) await onAccount(accounts[0]);
+          window.ethereum.on?.("accountsChanged", (accs) => (accs.length ? onAccount(accs[0]) : location.reload()));
+          window.ethereum.on?.("chainChanged", () => location.reload());
+        } else {
+          $("connect").disabled = true;
+          $("connect").textContent = "Nema novčanika";
+          $("whoami").textContent = "samo pregled — za glasovanje instaliraj MetaMask";
+        }
+
+        await load();
+      }
+
+      async function onAccount(account) {
+        state.account = ethers.getAddress(account);
+        $("connect").textContent = short(state.account);
+
+        const contract = await readContract();
+        if (!contract) return;
+
+        try {
+          const [role, admin] = await Promise.all([contract.roleOf(state.account), contract.admin()]);
+          state.role = Number(role);
+          state.isAdmin = admin.toLowerCase() === state.account.toLowerCase();
+        } catch {
+          state.role = 0;
+          state.isAdmin = false;
+        }
+
+        const labels = [];
+        if (state.isAdmin) labels.push("administrator");
+        if (state.role > 0) labels.push(`nadzorno tijelo: ${SEATS[state.role - 1].toLowerCase()}`);
+        $("whoami").textContent = labels.join(" · ");
+        $("new").style.display = state.isAdmin || state.role > 0 ? "" : "none";
+      }
+
+      function notice(title, body) {
+        $("list").innerHTML = `<li class="empty"><div class="rule"></div><p>${title}</p><p>${body || ""}</p></li>`;
+      }
+
+      async function load() {
+        if (DEMO) return render();
+
+        const contract = await readContract();
+        if (!contract) {
+          return notice(
+            "Nema veze s lancem.",
+            `Upiši adresu ugovora i adresu čvora u ploču iznad — za lokalni razvoj to je
+             <span class="mono">http://127.0.0.1:8545</span>. Za glasovanje je potreban novčanik;
+             bez njega je moguć samo pregled.`,
+          );
+        }
+
+        notice("Učitavanje registra…");
+
+        try {
+          const rows = await contract.getPromises(0, 500);
+          const details = await Promise.all(
+            rows.map(async (_, index) => {
+              const [roundNumber, round] = await contract.getCurrentRound(index);
+              const ballots = await contract.ballotsOfRound(index, roundNumber);
+              return { roundNumber: Number(roundNumber), round, ballots: ballots.map(Number) };
+            }),
+          );
+
+          state.promises = rows.map((p, index) => ({
+            id: index,
+            promisedAt: p.promisedAt,
+            deadline: p.deadline,
+            recordedAt: p.recordedAt,
+            recordedBy: p.recordedBy,
+            status: Number(p.status),
+            promisor: p.promisor,
+            title: p.title,
+            description: p.description,
+            sourceURI: p.sourceURI,
+            ...details[index],
+          }));
+
+          $("chain-note").textContent = `ugovor ${short(state.address)}`;
+          render();
+        } catch (error) {
+          console.error(error);
+          notice("Registar nije dostupan na toj adresi.", "Provjeri adresu ugovora i radi li čvor.");
+        }
+      }
+
+      // ----- prikaz ----------------------------------------------------
+      function render() {
+        const all = state.promises;
+        $("n-total").textContent = all.length;
+        $("n-progress").textContent = all.filter((p) => p.status === 0).length;
+        $("n-ok").textContent = all.filter((p) => p.status === 1).length;
+        $("n-bad").textContent = all.filter((p) => p.status === 2).length;
+
+        const q = state.query.trim().toLowerCase();
+        const shown = all
+          .filter((p) => state.filter === "all" || p.status === Number(state.filter))
+          .filter((p) => !q || `${p.title} ${p.promisor} ${p.description}`.toLowerCase().includes(q))
+          .sort((a, b) => Number(b.promisedAt) - Number(a.promisedAt));
+
+        if (!shown.length) {
+          return notice("Nema obećanja koja odgovaraju filteru.", "");
+        }
+
+        $("list").innerHTML = shown.map(record).join("");
+
+        document.querySelectorAll("[data-vote-btn]").forEach((button) => {
+          button.addEventListener("click", () => vote(Number(button.dataset.id), Number(button.dataset.voteBtn)));
+        });
+        document.querySelectorAll("[data-reopen]").forEach((button) => {
+          button.addEventListener("click", () => reopen(Number(button.dataset.reopen)));
+        });
+      }
+
+      function term(p) {
+        const now = nowSec();
+        const start = Number(p.promisedAt);
+        const end = Number(p.deadline);
+
+        if (!end) {
+          return `<div class="term"><div class="term-note">Rok nije određen.</div></div>`;
+        }
+
+        const overdue = now > end;
+        const span = Math.max(1, end - start);
+        const progress = Math.min(100, Math.max(0, ((now - start) / span) * 100));
+
+        const note = overdue
+          ? `Rok probijen prije ${days(now - end)} dana.`
+          : `Do roka još ${days(end - now)} dana.`;
+
+        return `
+          <div class="term">
+            <div class="term-head">
+              <span>${shortDate(p.promisedAt)}</span>
+              <span>rok ${shortDate(p.deadline)}</span>
+            </div>
+            <div class="track" data-overdue="${overdue}">
+              <span class="fill" style="width: ${overdue ? 100 : progress.toFixed(1)}%"></span>
+            </div>
+            <div class="term-note ${overdue && p.status === 0 ? "overdue" : ""}">${note}</div>
+          </div>`;
+      }
+
+      function record(p) {
+        const canVote = state.role > 0 && !p.round.closed && p.ballots[state.role - 1] === 0;
+        const canReopen = state.isAdmin && p.round.closed;
+
+        const tally = p.ballots
+          .map(
+            (ballot, index) => `
+              <div class="cell" data-vote="${ballot}" title="${SEATS[index]}: ${BALLOT[ballot]}">
+                <span class="seat">${SEATS[index]}</span>
+                <span class="mark">${MARK[ballot]}</span>
+              </div>`,
+          )
+          .join("");
+
+        const actions = [
+          canVote
+            ? `<button class="btn btn-ok" data-id="${p.id}" data-vote-btn="1">Ispunjeno</button>
+               <button class="btn btn-bad" data-id="${p.id}" data-vote-btn="2">Neispunjeno</button>`
+            : "",
+          canReopen ? `<button class="btn" data-reopen="${p.id}">Novi krug</button>` : "",
+        ]
+          .filter(Boolean)
+          .join("");
+
+        const source = p.sourceURI
+          ? `<a class="source" href="${escape(p.sourceURI)}" target="_blank" rel="noopener noreferrer">Izvor ↗</a>`
+          : "";
+
+        return `
+          <li class="record" data-status="${p.status}">
+            <div class="record-index">
+              <b>№ ${String(p.id).padStart(3, "0")}</b>
+              krug ${p.roundNumber}<br />
+              upis ${shortDate(p.recordedAt)}
+            </div>
+
+            <div class="record-body">
+              <h2>${escape(p.title)}</h2>
+              <p class="attribution">
+                <b>${escape(p.promisor)}</b> · obećano ${longDate(p.promisedAt)}
+              </p>
+              ${p.description ? `<p class="description">${escape(p.description)}</p>` : ""}
+              ${source}
+              ${term(p)}
+            </div>
+
+            <div class="record-side">
+              <span class="stamp">${STATUS[p.status]}</span>
+              <div class="tally">${tally}</div>
+              ${actions ? `<div class="row-actions">${actions}</div>` : ""}
+            </div>
+          </li>`;
+      }
+
+      // ----- radnje ----------------------------------------------------
+      async function vote(id, ballot) {
+        if (DEMO) return demoVote(id, ballot);
+        try {
+          toast("Potvrdi transakciju u novčaniku…");
+          const contract = await writeContract();
+          const tx = await contract.castVote(id, ballot);
+          toast("Glas se upisuje u lanac…");
+          await tx.wait();
+          toast("Glas zabilježen.");
+          await load();
+        } catch (error) {
+          toast(reason(error));
+        }
+      }
+
+      async function reopen(id) {
+        try {
+          const contract = await writeContract();
+          const tx = await contract.openVotingRound(id, 0);
+          toast("Otvaranje novog kruga…");
+          await tx.wait();
+          toast("Novi krug glasovanja je otvoren.");
+          await load();
+        } catch (error) {
+          toast(reason(error));
+        }
+      }
+
+      function reason(error) {
+        const name = error?.revert?.name || error?.info?.error?.message || error?.shortMessage || error?.message;
+        const map = {
+          NotMonitor: "Ova adresa nije nadzorno tijelo.",
+          AlreadyVoted: "Ovo tijelo je već glasovalo u ovom krugu.",
+          RoundNotOpen: "Krug glasovanja je zatvoren.",
+          RoundExpired: "Rok za glasovanje je istekao.",
+          RoundStillOpen: "Tekući krug je još otvoren.",
+          NotAdmin: "Samo administrator može to učiniti.",
+          NotRecorder: "Ova adresa ne smije unositi obećanja.",
+          EmptyField: "Davatelj i obećanje su obavezni.",
+          PromisedAtInFuture: "Datum obećanja ne može biti u budućnosti.",
+          DeadlineBeforePromise: "Rok ne može biti prije datuma obećanja.",
+        };
+        return map[name] || `Greška: ${name}`;
+      }
+
+      // ----- događaji sučelja -------------------------------------------
+      $("connect").addEventListener("click", async () => {
+        try {
+          const accounts = await window.ethereum.request({ method: "eth_requestAccounts" });
+          await onAccount(accounts[0]);
+          await load();
+        } catch (error) {
+          toast(reason(error));
+        }
+      });
+
+      $("save-setup").addEventListener("click", async () => {
+        const addr = $("addr").value.trim();
+        if (addr && !ethers.isAddress(addr)) return toast("Adresa ugovora nije ispravna.");
+        state.address = addr;
+        state.rpc = $("rpc").value.trim();
+        localStorage.setItem("registry.address", state.address);
+        localStorage.setItem("registry.rpc", state.rpc);
+        if (state.account) await onAccount(state.account);
+        await load();
+      });
+
+      $("reload").addEventListener("click", load);
+
+      $("q").addEventListener("input", (event) => {
+        state.query = event.target.value;
+        render();
+      });
+
+      document.querySelectorAll(".filters button").forEach((chip) => {
+        chip.addEventListener("click", () => {
+          state.filter = chip.dataset.filter;
+          document.querySelectorAll(".filters button").forEach((c) => c.setAttribute("aria-pressed", String(c === chip)));
+          render();
+        });
+      });
+
+      $("new").addEventListener("click", () => {
+        $("f-date").value = new Date().toISOString().slice(0, 10);
+        $("dlg").showModal();
+      });
+
+      $("form").addEventListener("submit", async (event) => {
+        if (event.submitter?.value !== "ok") return;
+        event.preventDefault();
+
+        const promisor = $("f-promisor").value.trim();
+        const title = $("f-title").value.trim();
+        const description = $("f-desc").value.trim();
+        const sourceURI = $("f-source").value.trim();
+        const promisedAt = Math.floor(new Date($("f-date").value).getTime() / 1000);
+        const deadlineValue = $("f-deadline").value;
+        const deadline = deadlineValue ? Math.floor(new Date(deadlineValue).getTime() / 1000) : 0;
+
+        if (!promisor || !title) return toast("Davatelj i obećanje su obavezni.");
+        if (promisedAt > nowSec()) return toast("Datum obećanja ne može biti u budućnosti.");
+
+        if (DEMO) {
+          state.promises.push({
+            id: state.promises.length,
+            promisor,
+            title,
+            description,
+            sourceURI,
+            promisedAt,
+            deadline,
+            recordedAt: nowSec(),
+            recordedBy: "0x0000000000000000000000000000000000000000",
+            status: 0,
+            roundNumber: 1,
+            round: { closed: false, decided: false },
+            ballots: [0, 0, 0],
+          });
+          $("dlg").close();
+          $("form").reset();
+          toast("Obećanje je dodano u demo prikaz.");
+          return render();
+        }
+
+        try {
+          const contract = await writeContract();
+          const contentHash = ethers.keccak256(
+            ethers.toUtf8Bytes(JSON.stringify({ promisor, title, description, sourceURI, promisedAt, deadline })),
+          );
+          const tx = await contract.recordPromise({
+            promisor,
+            title,
+            description,
+            sourceURI,
+            contentHash,
+            promisedAt,
+            deadline,
+          });
+          toast("Obećanje se upisuje u lanac…");
+          await tx.wait();
+          $("dlg").close();
+          $("form").reset();
+          toast("Obećanje je upisano.");
+          await load();
+        } catch (error) {
+          toast(reason(error));
+        }
+      });
+
+      bootstrap();
+    </script>
+  </body>
+</html>
